@@ -1,13 +1,14 @@
-// В main.js оставляем почти без изменений, только убираем лишнее
 import TicketListComponent from "./view/ticket-list-component.js";
 import TicketPresenter from "./presenter/ticket-presenter.js";
 import TicketModel from "./model/ticket-model.js";
 import HeaderComponent from "./view/header-component.js";
 import AddTicketComponent from "./view/add-ticket-component.js";
 import {render, RenderPosition} from "./framerwork/render.js";
+import TasksApiService from "./task-api-service.js";
+
+const END_POINT="https://6931ff6e11a8738467d135b7.mockapi.io"
 
 const body = document.body;
-
 const header = document.createElement('header');
 body.appendChild(header);
 
@@ -30,7 +31,7 @@ mainContent.appendChild(content);
 const headerComponent = new HeaderComponent();
 render(headerComponent, header);
 
-const ticketModel = new TicketModel();
+const ticketModel = new TicketModel(new TasksApiService(END_POINT));
 const ticketListComponent = new TicketListComponent();
 
 const ticketPresenter = new TicketPresenter(ticketModel, ticketListComponent, content);

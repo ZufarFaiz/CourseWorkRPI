@@ -20,3 +20,16 @@ export const RESPONSE_TEMPLATES = {
         text: "Мы зафиксировали техническую неполадку. Наши специалисты уже работают над её устранением."
     }
 };
+
+export const UserAction = {
+    UPDATE_TICKET: 'UPDATE_TICKET',
+    ADD_TICKET: 'ADD_TICKET',
+    DELETE_TICKET: 'DELETE_TICKET',
+};
+
+export const UpdateType={
+    PATCH: 'PATCH',
+    MINOR: 'MINOR',
+    MAJOR: 'MAJOR',
+    INIT: 'INIT',
+};

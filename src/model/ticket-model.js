@@ -1,7 +1,8 @@
 import Observable from "../framerwork/observable.js";
-import {mockTickets} from "../mock/mock-ticket.js";
+import {UpdateType, UserAction} from "../const.js";
 
 export default class TicketModel extends Observable {
+    #tasksApiService = null;
     #tickets = [];
     #filter = {
         status: 'all',
@@ -9,14 +10,26 @@ export default class TicketModel extends Observable {
         date: null
     };
 
-    constructor() {
+    constructor(tasksApiService) {
         super();
-        this.#loadMockData();
+        this.#tasksApiService = tasksApiService;
+        this.#tasksApiService.tasks.then((tasks) => {
+            console.log(tasks);
+        });
+
     }
 
-    #loadMockData() {
-        this.#tickets = [...mockTickets];
+    async init() {
+        try {
+            const tickets = await this.#tasksApiService.tasks;
+            this.#tickets = tickets
+        } catch(err) {
+            this.#tickets = [];
+        }
+        this._notify(UpdateType.INIT);
     }
+
+
 
     get tickets() {
         return this.#applyFilters(this.#tickets);
@@ -36,19 +49,28 @@ export default class TicketModel extends Observable {
         });
     }
 
-    addTicket(title, description, phone, priority) {
+    async addTicket(title, description, phone, priority) {
         const newTicket = {
-            id: `TK-${String(this.#tickets.length + 1).padStart(3, '0')}`,
             title,
             description,
             phone,
             priority,
             status: 'open',
-            createdDate: this.#getCurrentDate(), // Исправлено!
+            createdDate: this.#getCurrentDate(),
             author: 'Зуфар Файзетдинов'
         };
+        try{
+            const createdTicket = await this.#tasksApiService.addTicket(newTicket);
+            this.#tickets.push(createdTicket);
+            this._notify(UserAction.ADD_TICKET, createdTicket);
+            return createdTicket;
+        }
+        catch (err) {
+            console.error('Ошибка при добавлении задачи на сервер:', err);
+            throw err;
+        }
 
-        this.#tickets.push(newTicket);
+
         this._notify();
     }
 
@@ -60,17 +82,31 @@ export default class TicketModel extends Observable {
         return `${year}-${month}-${day}`; // Формат YYYY-MM-DD
     }
 
-    updateTicket(updatedTicket) {
-        const index = this.#tickets.findIndex(ticket => ticket.id === updatedTicket.id);
-        if (index !== -1) {
-            this.#tickets[index] = updatedTicket;
-            this._notify();
+    async updateTicket(updatedTicket) {
+        try {
+            const savedTicket = await this.#tasksApiService.updateTicket(updatedTicket);
+            const index = this.#tickets.findIndex(ticket => ticket.id === savedTicket.id);
+            if (index !== -1) {
+                this.#tickets[index] = savedTicket;
+                this._notify(UserAction.UPDATE_TICKET, savedTicket);
+            }
+        } catch (err) {
+            console.error('Ошибка при обновлении задачи на сервере:', err);
+            throw err;
         }
     }
 
-    removeTicket(ticketId) {
-        this.#tickets = this.#tickets.filter(ticket => ticket.id !== ticketId);
-        this._notify();
+    async removeTicket(ticketId) {
+        try {
+            const success = await this.#tasksApiService.deleteTicket(ticketId);
+            if (success) {
+                this.#tickets = this.#tickets.filter(ticket => ticket.id !== ticketId);
+                this._notify(UserAction.DELETE_TICKET, ticketId);
+            }
+        } catch (err) {
+            console.error('Ошибка при удалении задачи с сервера:', err);
+            throw err;
+        }
     }
 
     filterTickets(status, priority, date) {

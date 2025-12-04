@@ -56,18 +56,23 @@ export default class TicketPresenter {
         }
     }
 
-    createTicket(title, description, phone, priority) {
+    async createTicket(title, description, phone, priority) {
         if (!title || !description || !phone) {
             alert('Пожалуйста, заполните все обязательные поля');
             return;
         }
 
-        this.#ticketModel.addTicket(title, description, phone, priority);
+        await this.#ticketModel.addTicket(title, description, phone, priority);
     }
 
-    deleteTicket(ticketId) {
+    async deleteTicket(ticketId) {
         if (confirm('Вы уверены, что хотите удалить эту заявку?')) {
-            this.#ticketModel.removeTicket(ticketId);
+            try {
+                await this.#ticketModel.removeTicket(ticketId);
+            } catch (err) {
+                alert('Ошибка при удалении заявки');
+                console.error(err);
+            }
         }
     }
 
@@ -90,9 +95,14 @@ export default class TicketPresenter {
         render(this.#currentModal, document.body);
     }
 
-    #handleSaveStatus(updatedTicket) {
-        this.#ticketModel.updateTicket(updatedTicket);
-        this.#closeModal();
+    async #handleSaveStatus(updatedTicket) {
+        try {
+            await this.#ticketModel.updateTicket(updatedTicket);
+            this.#closeModal();
+        } catch (err) {
+            alert('Ошибка при сохранении изменений');
+            console.error(err);
+        }
     }
 
     #handleCancelEdit() {
@@ -120,5 +130,6 @@ export default class TicketPresenter {
         this.#sidebarContainer = sidebarContainer;
         this.#renderFilter();
         this.#renderTicketList();
+        this.#ticketModel.init();
     }
 }
